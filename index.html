@@ -77,7 +77,7 @@ scenes:[
 end:s=>s===4?"All four. You've got the line: following ≠ visiting, reading ≠ reporting, starring ≠ reading, complete ≠ perfect.":"Done. Just keep the line: a completion nobody can see is one drawer away from not done."}
 };
 let lang=(navigator.language||"zh").toLowerCase().startsWith("zh")?"zh":"en";
-let i=0,score=0,answered=false;
+let i=0,score=0,answered=false,picked=-1;
 const $=id=>document.getElementById(id);
 function render(){
   const t=T[lang];document.documentElement.lang=lang;
@@ -89,14 +89,15 @@ function render(){
   if(i>=t.scenes.length){
     $("scene").textContent=t.end(score);$("opts").innerHTML="";
     next.textContent=t.again;next.style.display="inline-block";
-    next.onclick=()=>{i=0;score=0;answered=false;render()};return;
+    next.onclick=()=>{i=0;score=0;answered=false;picked=-1;render()};return;
   }
   const s=t.scenes[i];$("scene").textContent=s.q;
   $("opts").innerHTML="";
   s.o.forEach((txt,k)=>{
     const b=document.createElement("button");b.className="opt";b.textContent=txt;
+    if(answered){b.disabled=true;if(k===s.a)b.classList.add("right");else if(k===picked)b.classList.add("wrong");}
     b.onclick=()=>{
-      if(answered)return;answered=true;
+      if(answered)return;answered=true;picked=k;
       const ok=k===s.a;if(ok)score++;
       [...$("opts").children].forEach((el,j)=>{
         el.disabled=true;
@@ -106,12 +107,13 @@ function render(){
       $("bar").innerHTML=t.scenes.map((_,m)=>`<i class="${m<=i?"on":""}"></i>`).join("");
       $("score").textContent=t.score(score,t.scenes.length);
       next.textContent=t.next;next.style.display="inline-block";
-      next.onclick=()=>{i++;answered=false;render()};
+      next.onclick=()=>{i++;answered=false;picked=-1;render()};
     };
     $("opts").appendChild(b);
   });
+  if(answered){why.textContent=s.why;why.style.display="block";next.textContent=t.next;next.style.display="inline-block";next.onclick=()=>{i++;answered=false;picked=-1;render()};}
 }
-$("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh";answered=false;render()};
+$("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh";render()};
 render();
 </script>
 </body>

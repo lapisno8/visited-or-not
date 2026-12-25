@@ -15,7 +15,7 @@ specific impressions back — not just stars.
 
 Open `index.html` in a browser. Single self-contained file, bilingual
 (Chinese/English), defaults to your system language; switching language
-restarts the current scene. About one minute.
+preserves scene, score and answered state. About one minute.
 
 ## What's borrowed, what's mine
 
