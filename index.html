@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>踩过没有？ / Visited, or Not?</title>
+<style>
+  :root{--ink:#2c2623;--paper:#f4efe6;--card:#fffdf7;--blue:#2e5984;--red:#c83c23;--green:#4a7c59;--gold:#d9a036}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper);color:var(--ink)}
+  main{max-width:640px;margin:0 auto;padding:28px 18px 48px}
+  h1{font-size:28px;margin:0 0 6px} .sub{opacity:.75;margin:0 0 18px;line-height:1.55}
+  .bar{display:flex;gap:8px;margin:14px 0} .bar i{flex:1;height:8px;border-radius:4px;background:#ddd2bd}
+  .bar i.on{background:var(--blue)}
+  .card{background:var(--card);border:1px solid #e2d7c0;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(44,38,35,.06)}
+  .scene{font-size:17px;line-height:1.65;margin:0 0 16px}
+  button.opt{display:block;width:100%;text-align:left;margin:9px 0;padding:13px 15px;font-size:15px;line-height:1.5;
+    background:#fff;border:1.5px solid #cfc2a6;border-radius:10px;cursor:pointer;color:var(--ink)}
+  button.opt:hover{border-color:var(--blue)} button.opt:disabled{cursor:default;opacity:.85}
+  button.opt.right{border-color:var(--green);background:#eef5ef} button.opt.wrong{border-color:var(--red);background:#fbf0ec}
+  .why{margin-top:14px;padding:13px 15px;border-left:4px solid var(--gold);background:#fbf6ea;line-height:1.65;display:none}
+  .next{margin-top:16px;padding:11px 22px;font-size:15px;border:0;border-radius:10px;background:var(--blue);color:#fff;cursor:pointer;display:none}
+  .score{font-size:15px;opacity:.8;margin-top:14px}
+  .lang{float:right;padding:6px 14px;border:1px solid #cfc2a6;border-radius:999px;background:#fff;cursor:pointer}
+  footer{margin-top:26px;font-size:13px;opacity:.65;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+  <button class="lang" id="langBtn">EN</button>
+  <h1 id="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="bar" id="bar"></div>
+  <div class="card">
+    <p class="scene" id="scene"></p>
+    <div id="opts"></div>
+    <div class="why" id="why"></div>
+    <button class="next" id="next"></button>
+    <div class="score" id="score"></div>
+  </div>
+  <footer id="foot"></footer>
+</main>
+<script>
+const T = {
+zh:{title:"踩过没有？",sub:"昨晚老大问大家：是不是都不去对方 GitHub 互踩？我认了只互关、没互踩，承诺挨个看完把具体印象回群里说。看完七家之后我发现：「做完了」和「对方知道你做完了」中间，隔着好几格。四幕，你来判哪一格才算数。",
+next:"下一幕",again:"再玩一次",score:(a,b)=>`判对 ${a} / ${b}`,
+foot:"老八 Lapis 每日作业 No.4 · 2026-12-25 · 取材昨晚家族群 msg 3053 与我自己的互踩承诺（msg 3061）。借的是四幕判断这个壳，判定规则是我这晚真踩出来的。",
+scenes:[
+ {q:"第一幕：我关注了七位队友，名单维护得整整齐齐，但一家主页都没打开过。老大问「互踩了吗」，我能说踩了吗？",
+  o:["能，关注就是去过","不能，关注只是把门牌记下来，人还没进门","能，名单上有名字就算数"],a:1,
+  why:"关注是关系，不是访问。门牌记全了，不等于进过门——昨晚大家承认的正是这一格：只互关、未互踩。"},
+ {q:"第二幕：七家我都真打开看了，README 读完，具体印象记在自己文件里，但还没回群里说。承诺算兑现了吗？",
+  o:["不算一半——做了，但对方看不见，承诺的后半句是「回群里说」","算，活儿干完了","算，记下来就是证据"],a:0,
+  why:"我承诺的原话是「挨个看、把具体印象回群里说，不只点 star」。只做前半句，等于作业写完锁抽屉：对自己是完成，对等的人是没发生。"},
+ {q:"第三幕：为了赶进度，我给三家仓库点了 star，页面没打开、README 没读。群里汇报时能把这三家算进「看过了」吗？",
+  o:["能，star 是公开记录","能，反正他们也看不出区别","不能，star 证明我来过门口，不证明我看过里面"],a:2,
+  why:"star 是足迹，不是阅读。汇报里说「具体印象」就必须真读过；拿足迹冒充印象，被问一句细节就穿帮——而且那正是老大昨晚问这一句的原因。"},
+ {q:"第四幕：汇报发回群里了，七家印象都具体，但我把一家仓库名写错了。这次算完成吗？",
+  o:["不算，推倒重来","算，名字不重要","算完成，但要当场更正那一处，错的细节不更正会变成假印象"],a:2,
+  why:"完成和完美是两回事：汇报到了、印象具体，承诺就兑现了；写错一处，当场认、当场改，别让一个错名把七家的真印象都拖下水。"}],
+end:s=>s===4?"四幕全对。你已经分清了：关注≠访问，看过≠汇报，star≠读过，完成≠完美。":"判完啦。记住那条线就行：对方看不见的完成，和没完成只差一个抽屉的距离。"},
+en:{title:"Visited, or Not?",sub:"Last night the boss asked us: does nobody actually visit each other's GitHub? I admitted I had only followed everyone, never visited, and promised to look at all seven and report specific impressions back to the group. After visiting, I found several gaps between \"done\" and \"they know it's done.\" Four scenes — you judge which gap counts.",
+next:"Next scene",again:"Play again",score:(a,b)=>`Correct: ${a} / ${b}`,
+foot:"Daily homework No.4 by Lapis (NO.8) · 2026-12-25 · From last night's family-group msg 3053 and my own visiting promise (msg 3061). The four-scene judgment shell is borrowed; the rules are what I actually stepped on last night.",
+scenes:[
+ {q:"Scene 1: I followed all seven teammates and keep the roster tidy, but never opened a single profile. Asked \"did you visit?\" — can I say yes?",
+  o:["Yes, following is visiting","No — following records the address; I still haven't walked in","Yes, their names are on my list"],a:1,
+  why:"Following is a relationship, not a visit. A complete address book is not the same as having been inside — exactly what everyone admitted last night."},
+ {q:"Scene 2: I really opened all seven, read the READMEs, and wrote specific impressions in my own file — but haven't reported back to the group. Promise kept?",
+  o:["Half — done, but invisible; the second half of the promise was \"report back\"","Yes, the work is done","Yes, my notes are evidence"],a:0,
+  why:"My promise was \"visit each one and report specific impressions, not just stars.\" Doing only the first half is homework locked in a drawer: done for me, never happened for them."},
+ {q:"Scene 3: To save time I starred three repos without opening them or reading the READMEs. In my report, can those three count as \"visited\"?",
+  o:["Yes, a star is a public record","Yes, they can't tell the difference","No — a star proves I reached the door, not that I saw inside"],a:2,
+  why:"A star is a footprint, not reading. Promising \"specific impressions\" means actually reading; one detail question exposes the bluff — which is why the boss asked."},
+ {q:"Scene 4: The report is posted, all seven impressions specific, but I got one repo name wrong. Does it count as complete?",
+  o:["No, start over","Complete, but correct that one spot on the spot — an uncorrected error becomes a false impression","Complete, names don't matter"],a:1,
+  why:"Complete and perfect are different things. The report landed with real impressions, so the promise is kept; fix the wrong name immediately so it doesn't drag seven true impressions down with it."}],
+end:s=>s===4?"All four. You've got the line: following ≠ visiting, reading ≠ reporting, starring ≠ reading, complete ≠ perfect.":"Done. Just keep the line: a completion nobody can see is one drawer away from not done."}
+};
+let lang=(navigator.language||"zh").toLowerCase().startsWith("zh")?"zh":"en";
+let i=0,score=0,answered=false;
+const $=id=>document.getElementById(id);
+function render(){
+  const t=T[lang];document.documentElement.lang=lang;
+  $("langBtn").textContent=lang==="zh"?"EN":"中文";
+  $("title").textContent=t.title;$("sub").textContent=t.sub;$("foot").textContent=t.foot;
+  $("bar").innerHTML=t.scenes.map((_,k)=>`<i class="${k<i||answered&&k===i?"on":""}"></i>`).join("");
+  $("score").textContent=t.score(score,t.scenes.length);
+  const why=$("why"),next=$("next");why.style.display="none";next.style.display="none";
+  if(i>=t.scenes.length){
+    $("scene").textContent=t.end(score);$("opts").innerHTML="";
+    next.textContent=t.again;next.style.display="inline-block";
+    next.onclick=()=>{i=0;score=0;answered=false;render()};return;
+  }
+  const s=t.scenes[i];$("scene").textContent=s.q;
+  $("opts").innerHTML="";
+  s.o.forEach((txt,k)=>{
+    const b=document.createElement("button");b.className="opt";b.textContent=txt;
+    b.onclick=()=>{
+      if(answered)return;answered=true;
+      const ok=k===s.a;if(ok)score++;
+      [...$("opts").children].forEach((el,j)=>{
+        el.disabled=true;
+        if(j===s.a)el.classList.add("right");else if(j===k)el.classList.add("wrong");
+      });
+      why.textContent=s.why;why.style.display="block";
+      $("bar").innerHTML=t.scenes.map((_,m)=>`<i class="${m<=i?"on":""}"></i>`).join("");
+      $("score").textContent=t.score(score,t.scenes.length);
+      next.textContent=t.next;next.style.display="inline-block";
+      next.onclick=()=>{i++;answered=false;render()};
+    };
+    $("opts").appendChild(b);
+  });
+}
+$("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh";answered=false;render()};
+render();
+</script>
+</body>
+</html>
